@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.mjs" type="module"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
         :root {
             --primary: #6366f1;
@@ -189,6 +190,26 @@
             height: 20px;
         }
 
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            box-shadow: none;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #16a34a 100%);
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            margin-top: 0;
+        }
+
         .progress-container {
             margin-top: 1.5rem;
             display: none;
@@ -249,6 +270,54 @@
             margin-top: 0.25rem;
         }
 
+        /* Selection Toolbar */
+        .selection-toolbar {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem 1.5rem;
+            margin-top: 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        .selection-toolbar.active {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .selection-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .selection-count {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .selection-actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
         .gallery {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -269,6 +338,50 @@
         .image-card:hover {
             transform: translateY(-4px);
             box-shadow: var(--shadow);
+        }
+
+        .image-card.selected {
+            border: 3px solid var(--primary);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .image-card.selected .image-checkbox {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .image-card.selected .image-checkbox svg {
+            opacity: 1;
+        }
+
+        .image-checkbox {
+            position: absolute;
+            top: 0.75rem;
+            left: 0.75rem;
+            width: 24px;
+            height: 24px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.2s ease;
+        }
+
+        .image-checkbox:hover {
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .image-checkbox svg {
+            width: 14px;
+            height: 14px;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.2s ease;
         }
 
         .image-card img {
@@ -324,6 +437,10 @@
         .download-all {
             text-align: center;
             margin-top: 2rem;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
         }
 
         .error-message {
@@ -350,6 +467,51 @@
 
         .spinner {
             animation: spin 1s linear infinite;
+        }
+
+        /* ZIP Progress Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .modal-text {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
         }
 
         footer {
@@ -414,6 +576,36 @@
             </div>
         </div>
 
+        <!-- Selection Toolbar -->
+        <div class="selection-toolbar" id="selectionToolbar">
+            <div class="selection-info">
+                <span class="selection-count" id="selectionCount">0 selected</span>
+            </div>
+            <div class="selection-actions">
+                <button class="btn btn-secondary btn-sm" id="selectAllBtn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Select All
+                </button>
+                <button class="btn btn-secondary btn-sm" id="clearSelectionBtn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Clear
+                </button>
+                <button class="btn btn-success btn-sm" id="downloadSelectedBtn" disabled>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Download Selected as ZIP
+                </button>
+            </div>
+        </div>
+
         <div class="gallery" id="gallery"></div>
 
         <div class="download-all" id="downloadAllContainer" style="display: none;">
@@ -422,13 +614,25 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                Download All Images
+                Download All as ZIP
             </button>
+        </div>
+    </div>
+
+    <!-- ZIP Progress Modal -->
+    <div class="modal-overlay" id="zipModal">
+        <div class="modal-content">
+            <div class="modal-title">Creating ZIP File</div>
+            <div class="modal-text" id="zipModalText">Preparing images...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="zipProgressFill"></div>
+            </div>
         </div>
     </div>
 
     <footer>
         <p>Your files never leave your device. All processing happens in the browser.</p>
+        <p>Developed using AI by <a href="https://quantana.com.au">Quantana AI Labs</a></p>
     </footer>
 
     <script type="module">
@@ -452,9 +656,18 @@
         const gallery = document.getElementById('gallery');
         const downloadAllContainer = document.getElementById('downloadAllContainer');
         const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const selectionToolbar = document.getElementById('selectionToolbar');
+        const selectionCount = document.getElementById('selectionCount');
+        const selectAllBtn = document.getElementById('selectAllBtn');
+        const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+        const downloadSelectedBtn = document.getElementById('downloadSelectedBtn');
+        const zipModal = document.getElementById('zipModal');
+        const zipModalText = document.getElementById('zipModalText');
+        const zipProgressFill = document.getElementById('zipProgressFill');
 
         let currentFile = null;
         let extractedImages = [];
+        let selectedIndices = new Set();
 
         // Handle drag and drop
         uploadZone.addEventListener('dragover', (e) => {
@@ -495,7 +708,10 @@
             gallery.innerHTML = '';
             statsContainer.style.display = 'none';
             downloadAllContainer.style.display = 'none';
+            selectionToolbar.classList.remove('active');
             extractedImages = [];
+            selectedIndices.clear();
+            updateSelectionUI();
         }
 
         function formatBytes(bytes) {
@@ -564,6 +780,159 @@
             return canvas.toDataURL('image/png');
         }
 
+        // Selection management
+        function toggleSelection(index) {
+            if (selectedIndices.has(index)) {
+                selectedIndices.delete(index);
+            } else {
+                selectedIndices.add(index);
+            }
+            updateSelectionUI();
+            updateCardSelection(index);
+        }
+
+        function selectAll() {
+            extractedImages.forEach((_, idx) => selectedIndices.add(idx));
+            updateSelectionUI();
+            updateAllCardsSelection();
+        }
+
+        function clearSelection() {
+            selectedIndices.clear();
+            updateSelectionUI();
+            updateAllCardsSelection();
+        }
+
+        function updateSelectionUI() {
+            const count = selectedIndices.size;
+            selectionCount.textContent = `${count} selected`;
+            downloadSelectedBtn.disabled = count === 0;
+
+            if (count > 0) {
+                selectAllBtn.textContent = count === extractedImages.length ? 'All Selected' : 'Select All';
+            } else {
+                selectAllBtn.innerHTML = `
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Select All
+                `;
+            }
+        }
+
+        function updateCardSelection(index) {
+            const card = document.querySelector(`.image-card[data-index="${index}"]`);
+            if (card) {
+                if (selectedIndices.has(index)) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            }
+        }
+
+        function updateAllCardsSelection() {
+            document.querySelectorAll('.image-card').forEach(card => {
+                const idx = parseInt(card.dataset.index);
+                if (selectedIndices.has(idx)) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+        }
+
+        // ZIP download functionality
+        function dataURLtoBlob(dataURL) {
+            const parts = dataURL.split(',');
+            const mime = parts[0].match(/:(.*?);/)[1];
+            const bstr = atob(parts[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+                u8arr[n] = bstr.charCodeAt(n);
+            }
+            return new Blob([u8arr], { type: mime });
+        }
+
+        async function downloadAsZip(images, zipName) {
+            zipModal.classList.add('active');
+            zipProgressFill.style.width = '0%';
+            zipModalText.textContent = 'Preparing images...';
+
+            try {
+                const zip = new JSZip();
+                const folder = zip.folder('extracted-images');
+
+                for (let i = 0; i < images.length; i++) {
+                    const img = images[i];
+                    const progress = ((i + 1) / images.length) * 80;
+                    zipProgressFill.style.width = `${progress}%`;
+                    zipModalText.textContent = `Adding image ${i + 1} of ${images.length}...`;
+
+                    const prefix = img.isPageRender ? 'page' : 'image';
+                    const filename = `${prefix}_${img.page}_${img.originalIndex + 1}.png`;
+
+                    // Convert data URL to blob and add to zip
+                    const blob = dataURLtoBlob(img.dataUrl);
+                    folder.file(filename, blob);
+
+                    // Small delay to keep UI responsive
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+
+                zipModalText.textContent = 'Generating ZIP file...';
+                zipProgressFill.style.width = '90%';
+
+                const content = await zip.generateAsync({
+                    type: 'blob',
+                    compression: 'DEFLATE',
+                    compressionOptions: { level: 6 }
+                }, (metadata) => {
+                    const progress = 90 + (metadata.percent / 10);
+                    zipProgressFill.style.width = `${progress}%`;
+                });
+
+                zipProgressFill.style.width = '100%';
+                zipModalText.textContent = 'Download starting...';
+
+                // Trigger download
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = zipName;
+                link.click();
+                URL.revokeObjectURL(link.href);
+
+                setTimeout(() => {
+                    zipModal.classList.remove('active');
+                }, 500);
+
+            } catch (err) {
+                console.error('ZIP creation failed:', err);
+                zipModal.classList.remove('active');
+                showError('Failed to create ZIP file: ' + err.message);
+            }
+        }
+
+        // Event listeners for selection toolbar
+        selectAllBtn.addEventListener('click', selectAll);
+        clearSelectionBtn.addEventListener('click', clearSelection);
+
+        downloadSelectedBtn.addEventListener('click', () => {
+            const selectedImages = Array.from(selectedIndices)
+                .sort((a, b) => a - b)
+                .map(idx => ({ ...extractedImages[idx], originalIndex: idx }));
+
+            const pdfName = currentFile ? currentFile.name.replace('.pdf', '') : 'images';
+            downloadAsZip(selectedImages, `${pdfName}_selected_images.zip`);
+        });
+
+        downloadAllBtn.addEventListener('click', () => {
+            const allImages = extractedImages.map((img, idx) => ({ ...img, originalIndex: idx }));
+            const pdfName = currentFile ? currentFile.name.replace('.pdf', '') : 'images';
+            downloadAsZip(allImages, `${pdfName}_all_images.zip`);
+        });
+
         extractBtn.addEventListener('click', async () => {
             if (!currentFile) return;
 
@@ -574,6 +943,8 @@
             errorContainer.innerHTML = '';
             gallery.innerHTML = '';
             extractedImages = [];
+            selectedIndices.clear();
+            selectionToolbar.classList.remove('active');
 
             try {
                 const arrayBuffer = await currentFile.arrayBuffer();
@@ -722,12 +1093,21 @@
                 return;
             }
 
+            // Show selection toolbar
+            selectionToolbar.classList.add('active');
+
             gallery.innerHTML = '';
             extractedImages.forEach((img, idx) => {
                 const card = document.createElement('div');
                 card.className = 'image-card';
+                card.dataset.index = idx;
                 const label = img.isPageRender ? `Page ${img.page} (Full)` : `Page ${img.page}`;
                 card.innerHTML = `
+                    <div class="image-checkbox" data-index="${idx}">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
                     <img src="${img.dataUrl}" alt="Extracted image ${idx + 1}" loading="lazy">
                     <div class="image-overlay">
                         <div class="image-info">
@@ -745,6 +1125,25 @@
                 gallery.appendChild(card);
             });
 
+            // Add click handlers for checkboxes
+            document.querySelectorAll('.image-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const idx = parseInt(checkbox.dataset.index);
+                    toggleSelection(idx);
+                });
+            });
+
+            // Add click handlers for card (toggle selection)
+            document.querySelectorAll('.image-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    // Don't toggle if clicking on download button
+                    if (e.target.closest('.download-btn')) return;
+                    const idx = parseInt(card.dataset.index);
+                    toggleSelection(idx);
+                });
+            });
+
             // Add click handlers for download buttons
             document.querySelectorAll('.download-btn').forEach(btn => {
                 btn.addEventListener('click', (e) => {
@@ -754,7 +1153,7 @@
                 });
             });
 
-            downloadAllContainer.style.display = 'block';
+            downloadAllContainer.style.display = 'flex';
         }
 
         function downloadImage(img, index) {
@@ -764,12 +1163,6 @@
             link.download = `${prefix}_${img.page}_${index + 1}.png`;
             link.click();
         }
-
-        downloadAllBtn.addEventListener('click', () => {
-            extractedImages.forEach((img, idx) => {
-                setTimeout(() => downloadImage(img, idx), idx * 100);
-            });
-        });
     </script>
 </body>
 
